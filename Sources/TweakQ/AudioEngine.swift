@@ -15,12 +15,12 @@ private func check(_ status: OSStatus, _ step: String) throws {
     if status != noErr { throw AudioError(step: step, status: status) }
 }
 
-private func address(_ selector: AudioObjectPropertySelector,
+func address(_ selector: AudioObjectPropertySelector,
                      _ scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
     AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
 }
 
-private func read<T>(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, _ initial: T,
+func read<T>(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, _ initial: T,
                      scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) throws -> T {
     var addr = address(selector, scope)
     var value = initial
@@ -31,7 +31,7 @@ private func read<T>(_ object: AudioObjectID, _ selector: AudioObjectPropertySel
     return value
 }
 
-private func readIDs(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector,
+func readIDs(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector,
                      scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> [AudioObjectID] {
     var addr = address(selector, scope)
     var size: UInt32 = 0
@@ -41,7 +41,7 @@ private func readIDs(_ object: AudioObjectID, _ selector: AudioObjectPropertySel
     return Array(ids.prefix(Int(size) / MemoryLayout<AudioObjectID>.size))
 }
 
-private func readString(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector) throws -> String {
+func readString(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector) throws -> String {
     try read(object, selector, "" as CFString) as String
 }
 
@@ -55,6 +55,8 @@ final class AudioEngine {
         case noSignal
         case failed(String)
     }
+
+    static let deviceUIDPrefix = "local.tweakq."
 
     var onStatus: (Status) -> Void = { _ in }
 
@@ -175,7 +177,7 @@ final class AudioEngine {
 
         let config: [String: Any] = [
             kAudioAggregateDeviceNameKey: "Tweak Q",
-            kAudioAggregateDeviceUIDKey: "local.tweakq.\(UUID().uuidString)",
+            kAudioAggregateDeviceUIDKey: Self.deviceUIDPrefix + UUID().uuidString,
             kAudioAggregateDeviceMainSubDeviceKey: uid,
             kAudioAggregateDeviceIsPrivateKey: true,
             kAudioAggregateDeviceIsStackedKey: false,

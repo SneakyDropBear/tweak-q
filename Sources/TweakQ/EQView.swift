@@ -1,3 +1,4 @@
+import CoreAudio
 import SwiftUI
 
 private let bandColors: [Color] = [.red, .orange, .yellow, .green, .mint, .cyan, .blue, .purple]
@@ -28,6 +29,7 @@ struct EQView: View {
     @ObservedObject var model: EQModel
     @ObservedObject var updates: UpdateChecker
     @ObservedObject var widget: DesktopWidget
+    @ObservedObject var devices: AudioDevices
     @State private var naming = false
     @State private var newName = ""
 
@@ -46,6 +48,7 @@ struct EQView: View {
             .opacity(model.enabled ? 1 : 0.45)
             Divider()
             outputControls
+            devicePickers
             statusRow
             optionsRow
         }
@@ -118,11 +121,34 @@ struct EQView: View {
 
     private var outputControls: some View {
         HStack(spacing: 12) {
-            Text("Output")
+            Text("Level")
             Slider(value: $model.preamp, in: -12...12)
             Text("\(label(dB: model.preamp + model.headroom)) dB").monospacedDigit().frame(width: 64, alignment: .trailing)
             Toggle("Prevent clipping", isOn: $model.preventClipping)
         }
+    }
+
+    private var devicePickers: some View {
+        Grid(alignment: .leading, verticalSpacing: 6) {
+            GridRow {
+                Text("Output")
+                devicePicker("Output", devices.outputs, devices.output, devices.select(output:))
+            }
+            GridRow {
+                Text("Input")
+                devicePicker("Input", devices.inputs, devices.input, devices.select(input:))
+            }
+        }
+    }
+
+    private func devicePicker(_ title: String, _ list: [AudioDevice], _ current: AudioObjectID,
+                              _ select: @escaping (AudioObjectID) -> Void) -> some View {
+        Picker(title, selection: Binding(get: { current }, set: select)) {
+            if !list.contains(where: { $0.id == current }) { Text(list.isEmpty ? "None found" : "Not selected").tag(current) }
+            ForEach(list) { Text($0.label).tag($0.id) }
+        }
+        .labelsHidden()
+        .frame(maxWidth: .infinity)
     }
 
     private var statusRow: some View {
