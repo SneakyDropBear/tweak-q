@@ -79,6 +79,24 @@ final class CEQTests: XCTestCase {
         XCTAssertEqual(20 * log10(peak / 0.1), 6, accuracy: 0.1)
     }
 
+    func testPanTurnsDownOnlyTheOppositeSide() {
+        for (pan, left, right) in [(0, 1, 1), (-1, 1, 0), (1, 0, 1), (-0.5, 1, 0.5), (0.25, 0.75, 1)] as [(Float, Float, Float)] {
+            let eq = EQCreate()
+            defer { EQDestroy(eq) }
+            EQSetPan(eq, pan)
+            EQPrepare(eq, 48_000, 0, 1)
+            var peaks: [Float] = [0, 0]
+            for block in 0..<200 {
+                var buffer = (0..<1024).map { Float(0.1 * sin(2 * .pi * 1_000 * Double(block * 512 + $0 / 2) / 48_000)) }
+                buffer.withUnsafeMutableBufferPointer { EQProcess(eq, $0.baseAddress!, $0.baseAddress! + 1, 2, 512) }
+                guard block > 150 else { continue }
+                for (i, v) in buffer.enumerated() { peaks[i % 2] = max(peaks[i % 2], abs(v)) }
+            }
+            XCTAssertEqual(peaks[0], 0.1 * left, accuracy: 0.0005)
+            XCTAssertEqual(peaks[1], 0.1 * right, accuracy: 0.0005)
+        }
+    }
+
     func testPreamp() {
         XCTAssertEqual(measure(flat, at: 1_000, preamp: -6), -6, accuracy: 0.05)
     }

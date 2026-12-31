@@ -20,6 +20,8 @@ void EQPrepare(EQ *_Nonnull eq, double sampleRate, int leftChannel, int rightCha
 // Safe to call from any thread while audio is running.
 void EQSetBand(EQ *_Nonnull eq, int index, EQBand band);
 void EQSetPreamp(EQ *_Nonnull eq, float dB);
+// -1 is fully left, 0 centred, 1 fully right. Turns down the opposite side, so it never adds level.
+void EQSetPan(EQ *_Nonnull eq, float pan);
 
 // Peak since the previous call.
 float EQTakeInputPeak(EQ *_Nonnull eq);

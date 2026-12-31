@@ -2,15 +2,7 @@ import CEQ
 import ServiceManagement
 import SwiftUI
 
-struct Band: Codable, Equatable {
-    var frequency: Float
-    var gain: Float
-    var q: Float
-
-    static let frequencies: ClosedRange<Float> = 300...20_000
-    static let gains: ClosedRange<Float> = -12...12
-    static let qs: ClosedRange<Float> = 0.3...10
-
+extension Band {
     static let flat: [Band] = (0..<Int(EQ_BANDS)).map { i in
         let f = 300 * pow(20_000 / 300, Float(i) / Float(EQ_BANDS - 1))
         return Band(frequency: f.rounded(), gain: 0, q: 1.2)
@@ -43,6 +35,7 @@ final class EQModel: ObservableObject {
     @Published var enabled: Bool { didSet { save(); engine.setEnabled(enabled) } }
     @Published var bands: [Band] { didSet { apply(); save() } }
     @Published var preamp: Float { didSet { apply(); save() } }
+    @Published var pan: Float { didSet { apply(); save() } }
     @Published var preventClipping: Bool { didSet { apply(); save() } }
     @Published var custom: [Preset] { didSet { save() } }
     @Published var selected = 0
@@ -65,6 +58,8 @@ final class EQModel: ObservableObject {
         var enabled = true
         var bands = Band.flat
         var preamp: Float = 0
+        // Optional so settings saved before pan existed still load.
+        var pan: Float?
         var preventClipping = true
         var custom: [Preset] = []
     }
@@ -75,6 +70,7 @@ final class EQModel: ObservableObject {
         enabled = saved.enabled
         bands = saved.bands
         preamp = saved.preamp
+        pan = saved.pan ?? 0
         preventClipping = saved.preventClipping
         custom = saved.custom
         engine.onStatus = { [weak self] status in MainActor.assumeIsolated { self?.status = status } }
@@ -103,10 +99,11 @@ final class EQModel: ObservableObject {
         let peak = (0...200).map { response(at: 20 * pow(limit / 20, Double($0) / 200)) }.max() ?? 0
         headroom = preventClipping ? min(0, -(peak + preamp)) : 0
         EQSetPreamp(engine.eq, preamp + headroom)
+        EQSetPan(engine.eq, pan)
     }
 
     private func save() {
-        let state = Saved(enabled: enabled, bands: bands, preamp: preamp, preventClipping: preventClipping, custom: custom)
+        let state = Saved(enabled: enabled, bands: bands, preamp: preamp, pan: pan, preventClipping: preventClipping, custom: custom)
         UserDefaults.standard.set(try? JSONEncoder().encode(state), forKey: "state")
     }
 }

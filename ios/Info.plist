@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSBonjourServices</key><array><string>_tweakq._tcp</string></array>
+	<key>NSCameraUsageDescription</key><string>Tweak Q uses the camera to scan the pairing code on your Mac.</string>
+	<key>NSLocalNetworkUsageDescription</key><string>Tweak Q uses your local network to find your Mac and control its sound.</string>
+	<key>CFBundleURLTypes</key><array><dict>
+		<key>CFBundleURLName</key><string>com.tweakq.remote</string>
+		<key>CFBundleURLSchemes</key><array><string>tweakq</string></array>
+	</dict></array>
+	<key>ITSAppUsesNonExemptEncryption</key><false/>
+</dict>
+</plist>

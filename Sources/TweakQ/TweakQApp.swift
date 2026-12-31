@@ -7,10 +7,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static let model = EQModel()
     static let updates = UpdateChecker()
     static let devices = AudioDevices()
+    static let remote = RemoteServer(model: model, devices: devices)
     static let widget = DesktopWidget(model: model) { shared?.showWindow() }
 
     private lazy var window: NSWindow = {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: EQView(model: Self.model, updates: Self.updates, widget: Self.widget, devices: Self.devices)))
+        let window = NSWindow(contentViewController: NSHostingController(rootView: EQView(model: Self.model, updates: Self.updates, widget: Self.widget, devices: Self.devices, remote: Self.remote)))
         window.title = "Tweak Q"
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
@@ -25,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Self.updates.start()
         Self.widget.update()
         Self.devices.start()
+        Self.remote.startIfOn()
         let event = NSAppleEventManager.shared().currentAppleEvent
         let openedAtLogin = event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         if !openedAtLogin { showWindow() }
@@ -51,7 +53,7 @@ struct TweakQApp: App {
     @ObservedObject private var model = AppDelegate.model
 
     var body: some Scene {
-        MenuBarExtra("Tweak Q", systemImage: "slider.vertical.3") { EQView(model: model, updates: AppDelegate.updates, widget: AppDelegate.widget, devices: AppDelegate.devices) }
+        MenuBarExtra("Tweak Q", systemImage: "slider.vertical.3") { EQView(model: model, updates: AppDelegate.updates, widget: AppDelegate.widget, devices: AppDelegate.devices, remote: AppDelegate.remote) }
             .menuBarExtraStyle(.window)
             .commands {
                 CommandGroup(before: .toolbar) { WidgetCommand(widget: AppDelegate.widget) }
@@ -82,7 +84,7 @@ enum Main {
         let model = EQModel(start: false)
         model.bands = Preset.builtIn[4].bands
         model.selected = 2
-        let view = NSHostingView(rootView: EQView(model: model, updates: UpdateChecker(), widget: DesktopWidget(model: model) {}, devices: AudioDevices()).background(Color(nsColor: .windowBackgroundColor)))
+        let view = NSHostingView(rootView: EQView(model: model, updates: UpdateChecker(), widget: DesktopWidget(model: model) {}, devices: AudioDevices(), remote: RemoteServer(model: model, devices: AudioDevices())).background(Color(nsColor: .windowBackgroundColor)))
         view.frame.size = view.fittingSize
         let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.contentView = view

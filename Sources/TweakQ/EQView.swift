@@ -30,6 +30,8 @@ struct EQView: View {
     @ObservedObject var updates: UpdateChecker
     @ObservedObject var widget: DesktopWidget
     @ObservedObject var devices: AudioDevices
+    let remote: RemoteServer
+    @State private var showingRemote = false
     @State private var naming = false
     @State private var newName = ""
 
@@ -48,6 +50,7 @@ struct EQView: View {
             .opacity(model.enabled ? 1 : 0.45)
             Divider()
             outputControls
+            panControl
             devicePickers
             statusRow
             optionsRow
@@ -128,6 +131,24 @@ struct EQView: View {
         }
     }
 
+    private var panControl: some View {
+        HStack(spacing: 12) {
+            Text("Pan")
+            Text("L").foregroundStyle(.secondary)
+            Slider(value: Binding(get: { model.pan }, set: { model.pan = abs($0) < 0.04 ? 0 : $0 }), in: -1...1)
+                .accessibilityLabel("Pan")
+                .accessibilityValue(panLabel)
+            Text("R").foregroundStyle(.secondary)
+            Text(panLabel).monospacedDigit().frame(width: 72, alignment: .trailing)
+            Button("Centre") { model.pan = 0 }.disabled(model.pan == 0)
+        }
+    }
+
+    private var panLabel: String {
+        let percent = Int((abs(model.pan) * 100).rounded())
+        return percent == 0 ? "0%" : "\(percent)% \(model.pan < 0 ? "left" : "right")"
+    }
+
     private var devicePickers: some View {
         Grid(alignment: .leading, verticalSpacing: 6) {
             GridRow {
@@ -178,10 +199,55 @@ struct EQView: View {
         HStack(spacing: 16) {
             Toggle("Show widget", isOn: $widget.isShown)
             Toggle("Open at login", isOn: $model.launchAtLogin)
+            Button("Phone remote…") { showingRemote = true }
+                .sheet(isPresented: $showingRemote) { RemoteView(remote: remote) }
             Spacer()
             Button("Quit") { NSApp.terminate(nil) }
         }
         .font(.callout)
+    }
+}
+
+private struct RemoteView: View {
+    @ObservedObject var remote: RemoteServer
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Toggle("Phone remote", isOn: $remote.isOn).toggleStyle(.switch).font(.headline)
+            switch remote.status {
+            case .off:
+                Text("Control this Mac’s sound from a phone on the same Wi-Fi.").foregroundStyle(.secondary)
+            case .starting:
+                Text("Starting…").foregroundStyle(.secondary)
+            case .failed(let message):
+                Text("Couldn’t start: \(message)").foregroundStyle(.red)
+            case .on:
+                Text("Scan this with your phone’s camera to open the remote. On an iPhone, tap Share, then Add to Home Screen to keep it like an app.")
+                if let image = remote.qrCode {
+                    Image(nsImage: image).interpolation(.none).resizable().frame(width: 200, height: 200)
+                        .padding(10).background(.white, in: RoundedRectangle(cornerRadius: 10))
+                        .frame(maxWidth: .infinity)
+                        .accessibilityLabel("QR code that opens the phone remote")
+                }
+                Grid(alignment: .leading, verticalSpacing: 4) {
+                    GridRow { Text("Address").foregroundStyle(.secondary); Text(remote.address).textSelection(.enabled) }
+                    GridRow { Text("Code").foregroundStyle(.secondary); Text(remote.displayCode).monospaced().textSelection(.enabled) }
+                }
+                Text("Works only on your local network. The connection isn’t encrypted, so use it on Wi-Fi you trust. Your Mac won’t sleep on its own while this is on, but closing a laptop’s lid still puts it to sleep.").foregroundStyle(.secondary)
+            }
+            HStack {
+                if remote.status == .on {
+                    Button("New code") { remote.newCode() }.help("Disconnects every phone paired so far")
+                }
+                Spacer()
+                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .font(.callout)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(16)
+        .frame(width: 320)
     }
 }
 

@@ -15,6 +15,14 @@ Requires macOS 14.4 or later, on Apple silicon or Intel.
 
 The Tweak Q window lists the inputs and outputs your Mac can use, such as built-in, USB, Bluetooth and HDMI. Picking one changes the Mac's own sound setting. The EQ applies to the output only. AirPlay speakers appear once macOS has connected to them.
 
+## Phone remote
+
+Click **Phone remote…** in the Tweak Q window, turn it on and scan the QR code with a phone on the same Wi-Fi. The page controls the Mac's volume and mute, the EQ, level, pan and presets. In Safari, tap Share, then Add to Home Screen to open it like an app.
+
+It is off until you turn it on, accepts only devices on your local network, and needs the pairing code. The connection isn't encrypted, so use it on networks you trust. **New code** disconnects every phone. While the remote is on, the Mac doesn't go to sleep by itself, though its screen can turn off. Tweak Q must stay open, and closing a laptop's lid still puts it to sleep.
+
+A native iPhone app is in progress in `ios/` and isn't available to download yet.
+
 ## Desktop widget
 
 Choose **View > Add Widget** to keep a small, see-through set of sliders on your wallpaper, below your other windows. Drag it by its title to move it.

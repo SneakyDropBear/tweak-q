@@ -11,14 +11,14 @@ typedef struct { double b0, b1, b2, a1, a2; } Coefs;
 
 struct EQ {
     _Atomic float targetFrequency[EQ_BANDS], targetGain[EQ_BANDS], targetQ[EQ_BANDS];
-    _Atomic float targetPreamp;
+    _Atomic float targetPreamp, targetPan;
     _Atomic float inputPeak, outputPeak;
 
     // Owned by the audio thread while IO is running.
     double sampleRate;
     int leftChannel, rightChannel;
     EQBand band[EQ_BANDS];
-    float level;
+    float level[2];
     Coefs coefs[EQ_BANDS];
     double z[EQ_BANDS][2][2];
     float scratch[MAX_FRAMES * 2];
@@ -49,7 +49,7 @@ void EQPrepare(EQ *eq, double sampleRate, int left, int right) {
     eq->sampleRate = sampleRate;
     eq->leftChannel = left;
     eq->rightChannel = right;
-    eq->level = 0;
+    memset(eq->level, 0, sizeof eq->level);
     memset(eq->z, 0, sizeof eq->z);
     for (int b = 0; b < EQ_BANDS; b++) {
         eq->band[b] = target(eq, b);
@@ -65,6 +65,7 @@ void EQSetBand(EQ *eq, int index, EQBand band) {
     atomic_store(&eq->targetQ[index], band.q);
 }
 void EQSetPreamp(EQ *eq, float dB) { atomic_store(&eq->targetPreamp, dB); }
+void EQSetPan(EQ *eq, float pan) { atomic_store(&eq->targetPan, pan); }
 float EQTakeInputPeak(EQ *eq) { return atomic_exchange(&eq->inputPeak, 0); }
 float EQTakeOutputPeak(EQ *eq) { return atomic_exchange(&eq->outputPeak, 0); }
 
@@ -105,7 +106,8 @@ static float approach(float from, float to, float amount, float snap) {
 void EQProcess(EQ *eq, float *left, float *right, int stride, int frames) {
     float *ch[2] = {left, right};
     float inPeak = 0, outPeak = 0;
-    float targetLevel = powf(10, atomic_load(&eq->targetPreamp) / 20);
+    float preamp = powf(10, atomic_load(&eq->targetPreamp) / 20), pan = atomic_load(&eq->targetPan);
+    float targetLevel[2] = {preamp * fminf(1, 1 - pan), preamp * fminf(1, 1 + pan)};
 
     // Settings glide towards their targets in short chunks so slider moves don't click.
     for (int start = 0; start < frames; start += CHUNK) {
@@ -121,11 +123,9 @@ void EQProcess(EQ *eq, float *left, float *right, int stride, int frames) {
             eq->coefs[b] = peaking(eq->sampleRate, *now);
         }
 
-        float from = eq->level, to = from + (targetLevel - from) * glide;
-        if (fabsf(targetLevel - to) < 1e-5f) to = targetLevel;
-        eq->level = to;
-
         for (int c = 0; c < 2; c++) {
+            float from = eq->level[c], to = approach(from, targetLevel[c], glide, 1e-5f);
+            eq->level[c] = to;
             float *x = ch[c] + start * stride;
             for (int i = 0; i < n; i++) inPeak = fmaxf(inPeak, fabsf(x[i * stride]));
             for (int b = 0; b < EQ_BANDS; b++) filter(&eq->coefs[b], eq->z[b][c], x, stride, n);

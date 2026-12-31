@@ -7,9 +7,11 @@
 	<key>CFBundleExecutable</key><string>TweakQ</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>1.1.0</string>
-	<key>CFBundleVersion</key><string>5</string>
+	<key>CFBundleShortVersionString</key><string>1.2.0</string>
+	<key>CFBundleVersion</key><string>6</string>
 	<key>LSMinimumSystemVersion</key><string>14.4</string>
+	<key>NSLocalNetworkUsageDescription</key><string>Tweak Q uses your local network so your phone can control the EQ.</string>
+	<key>NSBonjourServices</key><array><string>_tweakq._tcp</string></array>
 	<key>NSAudioCaptureUsageDescription</key><string>Tweak Q needs your Mac's audio so it can equalise it. Nothing is recorded or saved.</string>
 </dict>
 </plist>

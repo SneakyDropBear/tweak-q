@@ -1,5 +1,6 @@
-// Regenerates AppIcon.icns: swift icon.swift
+// Regenerates both apps' icons: swift icon.swift
 import AppKit
+import ImageIO
 
 typealias P = CGPoint
 let ink = NSColor(white: 0.06, alpha: 1)
@@ -127,6 +128,17 @@ func skull(detailed: Bool) {
     symmetric(P(x: 512, y: 846), [(P(x: 526, y: 830), P(x: 526, y: 818), P(x: 512, y: 802))]) { $0.fill() }
 }
 
+func drawArt() {
+    skull(detailed: true)
+    let style = NSMutableParagraphStyle()
+    style.alignment = .center
+    let text = NSAttributedString(string: "Tweak Q", attributes: [
+        .font: NSFont(name: "Didot-Bold", size: 132)!, .paragraphStyle: style, .kern: 4,
+        .foregroundColor: NSColor(red: 0.96, green: 0.94, blue: 0.90, alpha: 1),
+    ])
+    text.draw(in: NSRect(x: 100, y: 142, width: 824, height: 175))
+}
+
 func render(_ px: Int) -> Data {
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8, samplesPerPixel: 4,
                                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
@@ -146,14 +158,7 @@ func render(_ px: Int) -> Data {
         t.concat()
         skull(detailed: false)
     } else {
-        skull(detailed: true)
-        let style = NSMutableParagraphStyle()
-        style.alignment = .center
-        let text = NSAttributedString(string: "Tweak Q", attributes: [
-            .font: NSFont(name: "Didot-Bold", size: 132)!, .paragraphStyle: style, .kern: 4,
-            .foregroundColor: NSColor(red: 0.96, green: 0.94, blue: 0.90, alpha: 1),
-        ])
-        text.draw(in: NSRect(x: 100, y: 142, width: 824, height: 175))
+        drawArt()
     }
     return rep.representation(using: .png, properties: [:])!
 }
@@ -166,4 +171,19 @@ for size in [16, 32, 128, 256, 512] {
 }
 let tool = try! Process.run(URL(fileURLWithPath: "/usr/bin/iconutil"), arguments: ["-c", "icns", set.path, "-o", "AppIcon.icns"])
 tool.waitUntilExit()
-exit(tool.terminationStatus)
+
+// iPhone icons fill the whole square and can't be transparent; iOS rounds the corners.
+let phone = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+NSGraphicsContext.current = NSGraphicsContext(cgContext: phone, flipped: false)
+NSGradient(starting: NSColor(white: 0.17, alpha: 1), ending: NSColor(white: 0.03, alpha: 1))!.draw(in: NSRect(x: 0, y: 0, width: 1024, height: 1024), angle: -90)
+let art = NSAffineTransform()
+art.translateX(by: 512, yBy: 512)
+art.scale(by: 1.2)
+art.translateX(by: -512, yBy: -512)
+art.concat()
+drawArt()
+let file = URL(fileURLWithPath: "ios/TweakQRemote/Assets.xcassets/AppIcon.appiconset/icon.png") as CFURL
+let image = CGImageDestinationCreateWithURL(file, "public.png" as CFString, 1, nil)!
+CGImageDestinationAddImage(image, phone.makeImage()!, nil)
+exit(CGImageDestinationFinalize(image) ? tool.terminationStatus : 1)
