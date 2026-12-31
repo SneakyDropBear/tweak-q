@@ -2,11 +2,14 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    // NSApp.delegate is SwiftUI's own wrapper, not this object.
+    private static weak var shared: AppDelegate?
     static let model = EQModel()
     static let updates = UpdateChecker()
+    static let widget = DesktopWidget(model: model) { shared?.showWindow() }
 
     private lazy var window: NSWindow = {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: EQView(model: Self.model, updates: Self.updates)))
+        let window = NSWindow(contentViewController: NSHostingController(rootView: EQView(model: Self.model, updates: Self.updates, widget: Self.widget)))
         window.title = "Tweak Q"
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
@@ -16,8 +19,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Self.shared = self
         _ = Self.model
         Self.updates.start()
+        Self.widget.update()
         let event = NSAppleEventManager.shared().currentAppleEvent
         let openedAtLogin = event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         if !openedAtLogin { showWindow() }
@@ -44,8 +49,19 @@ struct TweakQApp: App {
     @ObservedObject private var model = AppDelegate.model
 
     var body: some Scene {
-        MenuBarExtra("Tweak Q", systemImage: "slider.vertical.3") { EQView(model: model, updates: AppDelegate.updates) }
+        MenuBarExtra("Tweak Q", systemImage: "slider.vertical.3") { EQView(model: model, updates: AppDelegate.updates, widget: AppDelegate.widget) }
             .menuBarExtraStyle(.window)
+            .commands {
+                CommandGroup(before: .toolbar) { WidgetCommand(widget: AppDelegate.widget) }
+            }
+    }
+}
+
+private struct WidgetCommand: View {
+    @ObservedObject var widget: DesktopWidget
+
+    var body: some View {
+        Button(widget.isShown ? "Remove Widget" : "Add Widget") { widget.isShown.toggle() }
     }
 }
 
@@ -64,7 +80,7 @@ enum Main {
         let model = EQModel(start: false)
         model.bands = Preset.builtIn[4].bands
         model.selected = 2
-        let view = NSHostingView(rootView: EQView(model: model, updates: UpdateChecker()).background(Color(nsColor: .windowBackgroundColor)))
+        let view = NSHostingView(rootView: EQView(model: model, updates: UpdateChecker(), widget: DesktopWidget(model: model) {}).background(Color(nsColor: .windowBackgroundColor)))
         view.frame.size = view.fittingSize
         let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.contentView = view

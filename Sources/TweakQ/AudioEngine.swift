@@ -50,6 +50,7 @@ private func readString(_ object: AudioObjectID, _ selector: AudioObjectProperty
 final class AudioEngine {
     enum Status: Equatable {
         case off
+        case starting
         case running(device: String)
         case noSignal
         case failed(String)
@@ -75,10 +76,13 @@ final class AudioEngine {
     private var silentTicks = 0
 
     init() {
-        var addr = address(kAudioHardwarePropertyDefaultOutputDevice)
-        AudioObjectAddPropertyListenerBlock(system, &addr, queue) { [weak self] _, _ in
-            guard let self, self.wanted, self.currentOutput() != self.output else { return }
-            self.scheduleRestart()
+        // Any first call into Core Audio can block on the system's audio service, so none run on the main thread.
+        queue.async { [self] in
+            var addr = address(kAudioHardwarePropertyDefaultOutputDevice)
+            AudioObjectAddPropertyListenerBlock(system, &addr, queue) { [weak self] _, _ in
+                guard let self, self.wanted, self.currentOutput() != self.output else { return }
+                self.scheduleRestart()
+            }
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: nil) { [weak self] _ in
             self?.queue.async { self?.scheduleRestart(after: 1) }
@@ -89,11 +93,17 @@ final class AudioEngine {
         queue.async { [self] in
             wanted = enabled
             pendingRestart?.cancel()
-            if enabled { start() } else { stop(); report(.off) }
+            if enabled { report(.starting); start() } else { stop(); report(.off) }
         }
     }
 
-    func shutDown() { queue.sync { wanted = false; stop() } }
+    /// Starting audio blocks while macOS asks for permission, so don't let that hold up quitting.
+    /// The tap is private to this process: if time runs out, macOS removes it on exit.
+    func shutDown() {
+        let done = DispatchSemaphore(value: 0)
+        queue.async { [self] in wanted = false; stop(); done.signal() }
+        _ = done.wait(timeout: .now() + 1)
+    }
 
     private func report(_ status: Status) {
         DispatchQueue.main.async { self.onStatus(status) }

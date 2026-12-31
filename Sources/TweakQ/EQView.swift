@@ -27,6 +27,7 @@ extension Comparable {
 struct EQView: View {
     @ObservedObject var model: EQModel
     @ObservedObject var updates: UpdateChecker
+    @ObservedObject var widget: DesktopWidget
     @State private var naming = false
     @State private var newName = ""
 
@@ -46,6 +47,7 @@ struct EQView: View {
             Divider()
             outputControls
             statusRow
+            optionsRow
         }
         .padding(16)
         .frame(width: 520)
@@ -66,11 +68,7 @@ struct EQView: View {
             Toggle("Tweak Q", isOn: $model.enabled).toggleStyle(.switch).font(.headline)
             Spacer()
             Menu(model.presetName) {
-                ForEach(Preset.builtIn) { preset in Button(preset.name) { model.bands = preset.bands } }
-                if !model.custom.isEmpty {
-                    Divider()
-                    ForEach(model.custom) { preset in Button(preset.name) { model.bands = preset.bands } }
-                }
+                PresetButtons(model: model)
                 Divider()
                 Button("Save as preset…") { newName = ""; naming = true }
                 if !model.custom.isEmpty {
@@ -132,6 +130,8 @@ struct EQView: View {
             switch model.status {
             case .off:
                 Text("Off. Audio is untouched.").foregroundStyle(.secondary)
+            case .starting:
+                Text("Starting…").foregroundStyle(.secondary)
             case .running(let device):
                 Circle().fill(.green).frame(width: 8, height: 8)
                 Text("On: \(device)")
@@ -144,10 +144,30 @@ struct EQView: View {
                 Text(message).foregroundStyle(.red)
             }
             Spacer()
+        }
+        .font(.callout)
+    }
+
+    private var optionsRow: some View {
+        HStack(spacing: 16) {
+            Toggle("Show widget", isOn: $widget.isShown)
             Toggle("Open at login", isOn: $model.launchAtLogin)
+            Spacer()
             Button("Quit") { NSApp.terminate(nil) }
         }
         .font(.callout)
+    }
+}
+
+struct PresetButtons: View {
+    @ObservedObject var model: EQModel
+
+    var body: some View {
+        ForEach(Preset.builtIn) { preset in Button(preset.name) { model.bands = preset.bands } }
+        if !model.custom.isEmpty {
+            Divider()
+            ForEach(model.custom) { preset in Button(preset.name) { model.bands = preset.bands } }
+        }
     }
 }
 
@@ -230,16 +250,17 @@ private struct CurveView: View {
     }
 }
 
-private struct BandColumn: View {
+struct BandColumn: View {
     @ObservedObject var model: EQModel
     let index: Int
-    private let height: CGFloat = 130
+    var compact = false
+    private var height: CGFloat { compact ? 100 : 130 }
     private let knob: CGFloat = 16
 
     private var band: Band { model.bands[index] }
 
     var body: some View {
-        let isSelected = model.selected == index
+        let isSelected = !compact && model.selected == index
         VStack(spacing: 6) {
             Text(label(dB: band.gain)).monospacedDigit()
             track
