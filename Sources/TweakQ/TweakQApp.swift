@@ -3,9 +3,10 @@ import SwiftUI
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     static let model = EQModel()
+    static let updates = UpdateChecker()
 
     private lazy var window: NSWindow = {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: EQView(model: Self.model)))
+        let window = NSWindow(contentViewController: NSHostingController(rootView: EQView(model: Self.model, updates: Self.updates)))
         window.title = "Tweak Q"
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
@@ -16,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         _ = Self.model
+        Self.updates.start()
         let event = NSAppleEventManager.shared().currentAppleEvent
         let openedAtLogin = event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         if !openedAtLogin { showWindow() }
@@ -42,7 +44,7 @@ struct TweakQApp: App {
     @ObservedObject private var model = AppDelegate.model
 
     var body: some Scene {
-        MenuBarExtra("Tweak Q", systemImage: "slider.vertical.3") { EQView(model: model) }
+        MenuBarExtra("Tweak Q", systemImage: "slider.vertical.3") { EQView(model: model, updates: AppDelegate.updates) }
             .menuBarExtraStyle(.window)
     }
 }
@@ -62,7 +64,7 @@ enum Main {
         let model = EQModel(start: false)
         model.bands = Preset.builtIn[4].bands
         model.selected = 2
-        let view = NSHostingView(rootView: EQView(model: model).background(Color(nsColor: .windowBackgroundColor)))
+        let view = NSHostingView(rootView: EQView(model: model, updates: UpdateChecker()).background(Color(nsColor: .windowBackgroundColor)))
         view.frame.size = view.fittingSize
         let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.contentView = view

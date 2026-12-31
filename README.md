@@ -11,6 +11,10 @@ Requires macOS 14.4 or later, on Apple silicon or Intel.
 3. Allow audio access when asked. Tweak Q processes sound live and never records or saves it.
 4. Adjust the EQ in the Tweak Q window, or from the sliders icon in the menu bar. Closing the window leaves the EQ running; quit Tweak Q to stop it.
 
+## Updates
+
+Tweak Q asks GitHub for the latest version number when it opens and once a day, and shows a Download button if there is a newer one. It sends no audio or settings.
+
 ## Build
 
 `./build.sh` builds the app, `./package.sh` builds the disk image, and `swift test` runs the audio tests.

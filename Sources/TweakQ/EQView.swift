@@ -6,7 +6,10 @@ private func label(hz: Float) -> String {
     hz >= 1_000 ? String(format: hz >= 10_000 ? "%.1fk" : "%.2fk", hz / 1_000) : String(format: "%.0f", hz)
 }
 
-private func label(dB: Float) -> String { String(format: "%+.1f", dB == 0 ? 0 : dB) }
+private func label(dB: Float) -> String {
+    let rounded = (dB * 10).rounded() / 10
+    return String(format: "%+.1f", rounded == 0 ? 0 : rounded)
+}
 
 private func logPosition(of hz: Float) -> CGFloat {
     CGFloat(log(hz / Band.frequencies.lowerBound) / log(Band.frequencies.upperBound / Band.frequencies.lowerBound))
@@ -23,11 +26,13 @@ extension Comparable {
 
 struct EQView: View {
     @ObservedObject var model: EQModel
+    @ObservedObject var updates: UpdateChecker
     @State private var naming = false
     @State private var newName = ""
 
     var body: some View {
         VStack(spacing: 14) {
+            if let version = updates.newVersion { updateNotice(version) }
             header
             if naming { nameField }
             Group {
@@ -44,6 +49,16 @@ struct EQView: View {
         }
         .padding(16)
         .frame(width: 520)
+    }
+
+    private func updateNotice(_ version: String) -> some View {
+        HStack {
+            Label("Tweak Q \(version) is available", systemImage: "arrow.down.circle.fill")
+            Spacer()
+            Button("Download") { NSWorkspace.shared.open(UpdateChecker.downloadPage) }
+        }
+        .padding(10)
+        .background(Color.accentColor.opacity(0.2), in: RoundedRectangle(cornerRadius: 8))
     }
 
     private var header: some View {
