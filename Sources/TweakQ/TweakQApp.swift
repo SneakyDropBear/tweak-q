@@ -1,9 +1,39 @@
 import SwiftUI
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    @MainActor static let model = EQModel()
+    static let model = EQModel()
 
-    func applicationDidFinishLaunching(_ notification: Notification) { _ = Self.model }
+    private lazy var window: NSWindow = {
+        let window = NSWindow(contentViewController: NSHostingController(rootView: EQView(model: Self.model)))
+        window.title = "Tweak Q"
+        window.styleMask = [.titled, .closable, .miniaturizable]
+        window.isReleasedWhenClosed = false
+        window.center()
+        window.setFrameAutosaveName("main")
+        return window
+    }()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        _ = Self.model
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let openedAtLogin = event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        if !openedAtLogin { showWindow() }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showWindow()
+        return false
+    }
+
+    // Closing the window leaves the EQ running; Quit stops it.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func showWindow() {
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
+
     func applicationWillTerminate(_ notification: Notification) { Self.model.engine.shutDown() }
 }
 

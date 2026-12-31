@@ -9,7 +9,7 @@ Requires macOS 14.4 or later, on Apple silicon or Intel.
 1. Download the `.dmg` from the [latest release](https://github.com/SneakyDropBear/tweak-q/releases/latest), open it and drag Tweak Q to Applications.
 2. Open Tweak Q. If macOS says it can't verify the app, go to System Settings > Privacy & Security, scroll down and click **Open Anyway**.
 3. Allow audio access when asked. Tweak Q processes sound live and never records or saves it.
-4. Click the sliders icon in the menu bar.
+4. Adjust the EQ in the Tweak Q window, or from the sliders icon in the menu bar. Closing the window leaves the EQ running; quit Tweak Q to stop it.
 
 ## Build
 

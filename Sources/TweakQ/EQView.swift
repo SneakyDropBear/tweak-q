@@ -118,7 +118,8 @@ struct EQView: View {
             case .off:
                 Text("Off. Audio is untouched.").foregroundStyle(.secondary)
             case .running(let device):
-                Label(device, systemImage: "speaker.wave.2").foregroundStyle(.secondary)
+                Circle().fill(.green).frame(width: 8, height: 8)
+                Text("On: \(device)")
             case .noSignal:
                 Text("No sound reaching the EQ.").foregroundStyle(.orange)
                 Button("Allow audio recording…") {
