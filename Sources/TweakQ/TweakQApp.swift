@@ -27,6 +27,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Self.widget.update()
         Self.devices.start()
         Self.remote.startIfOn()
+        // An open sheet otherwise stops the app quitting, and with it a restart of the Mac.
+        NotificationCenter.default.addObserver(forName: NSWindow.willBeginSheetNotification, object: nil, queue: .main) { _ in
+            DispatchQueue.main.async { NSApp.windows.forEach { $0.attachedSheet?.preventsApplicationTerminationWhenModal = false } }
+        }
         let event = NSAppleEventManager.shared().currentAppleEvent
         let openedAtLogin = event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         if !openedAtLogin { showWindow() }

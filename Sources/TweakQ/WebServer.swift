@@ -86,6 +86,10 @@ final class WebServer {
             send(connection, 200, "text/html; charset=utf-8", Data(remotePage.utf8))
         case ("GET", "/icon.png"):
             send(connection, 200, "image/png", icon)
+        case ("GET", "/icon-512.png"):
+            send(connection, 200, "image/png", largeIcon)
+        case ("GET", "/manifest.webmanifest"):
+            send(connection, 200, "application/manifest+json", Data(remoteManifest.utf8))
         case ("GET", "/state"), ("POST", "/set"):
             // A custom header also stops other websites from calling this: browsers won't send it across sites.
             guard isPaired(request.headers["x-tweak-q"]) else {
@@ -113,18 +117,22 @@ final class WebServer {
         return zip(given, expected).reduce(0) { $0 | ($1.0 ^ $1.1) } == 0
     }
 
-    private lazy var icon: Data = {
-        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 180, pixelsHigh: 180, bitsPerSample: 8, samplesPerPixel: 4,
+    private lazy var icon = Self.icon(size: 180)
+    private lazy var largeIcon = Self.icon(size: 512)
+
+    private static func icon(size: Int) -> Data {
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size, bitsPerSample: 8, samplesPerPixel: 4,
                                    hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
         NSColor.black.setFill()
-        NSRect(x: 0, y: 0, width: 180, height: 180).fill()
+        let full = NSRect(x: 0, y: 0, width: size, height: size)
+        full.fill()
         // Drawn oversize so the Mac icon's margin doesn't show inside the iPhone's own rounded shape.
-        NSApp.applicationIconImage.draw(in: NSRect(x: -22, y: -22, width: 224, height: 224))
+        NSApp.applicationIconImage.draw(in: full.insetBy(dx: -CGFloat(size) * 0.122, dy: -CGFloat(size) * 0.122))
         NSGraphicsContext.restoreGraphicsState()
         return rep.representation(using: .png, properties: [:]) ?? Data()
-    }()
+    }
 
     nonisolated private func send(_ connection: NWConnection, _ status: Int, _ type: String, _ body: Data) {
         let head = """
